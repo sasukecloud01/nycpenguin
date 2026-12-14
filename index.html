@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>NYC Christmas</title>
+<style>
+html,body{height:100%;margin:0;background:#fff;color:#1D1D1F;font:400 17px/22px -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{min-height:100%;box-sizing:border-box;max-width:380px;margin:0 auto;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:16px}
+h1{margin:0;font-size:34px;line-height:40px;font-weight:700;letter-spacing:-.6px}
+p{margin:0;color:#6E6E73}
+label{font-size:15px;line-height:20px;font-weight:600}
+input{display:block;width:100%;box-sizing:border-box;height:52px;margin-top:8px;padding:0 18px;border:1px solid #C7C7CC;border-radius:16px;background:#fff;color:inherit;font:inherit;font-size:17px}
+button{height:52px;border:0;border-radius:26px;background:#1D1D1F;color:#fff;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 10px 22px rgba(0,0,0,.22)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid #1D1D1F;outline-offset:2px}
+#msg{min-height:22px;font-size:15px}
+#msg.err{color:#B3261E}
+</style>
+</head>
+<body>
+<main>
+<h1>NYC Christmas</h1>
+<p>This page is private. Enter the password to open it.</p>
+<form id="f"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+<p id="msg" role="status" style="margin-top:10px"></p>
+<button id="go" style="width:100%;margin-top:6px">Open</button></form>
+</main>
+<script>
+(() => {
+const SALT = 'Mn7B2z76CWnu3TpmOHkhsg==', ITER = 600000, $ = (id) => document.getElementById(id);
+const unb = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), b64 = (u) => btoa(String.fromCharCode(...u));
+const say = (t, err) => { $('msg').textContent = t; $('msg').className = err ? 'err' : ''; };
+async function unlock(bits, quiet){
+  const aes = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['decrypt']);
+  const hk = await crypto.subtle.importKey('raw', bits.slice(32), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
+  const fname = async (n) => [...new Uint8Array(await crypto.subtle.sign('HMAC', hk, new TextEncoder().encode(n)))].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32) + '.bin';
+  const get = async (n) => { const r = await fetch('d/' + await fname(n)); if (!r.ok) throw new Error('missing'); const b = new Uint8Array(await r.arrayBuffer());
+    return crypto.subtle.decrypt({name: 'AES-GCM', iv: b.slice(0, 12)}, aes, b.slice(12)); };
+  let app; try { app = JSON.parse(new TextDecoder().decode(await get('app'))); } catch (e) { if (!quiet) say('That password did not work.', true); return false; }
+  say('Opening…');
+  const ASSET = {}, url = async (n) => ASSET[n] || (ASSET[n] = URL.createObjectURL(new Blob([await get(n)], {type: app.types[n] || 'image/jpeg'})));
+  await Promise.all(app.pre.map((n) => url(n).catch(() => {})));
+  try { localStorage.setItem('nyc-k', b64(bits)); } catch (e) {}
+  window.ASSET = ASSET; window.LOADBIG = url;
+  document.open(); document.write(app.html); document.close(); return true; }
+$('f').addEventListener('submit', async (e) => { e.preventDefault(); $('go').disabled = true; say('Checking…');
+  try { const km = await crypto.subtle.importKey('raw', new TextEncoder().encode($('pw').value), 'PBKDF2', false, ['deriveBits']);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({name: 'PBKDF2', salt: unb(SALT), iterations: ITER, hash: 'SHA-256'}, km, 512));
+    if (!(await unlock(bits))) { $('go').disabled = false; $('pw').select(); }
+  } catch (err) { say('This browser could not open the page.', true); $('go').disabled = false; } });
+(async () => { let k = null; try { k = localStorage.getItem('nyc-k'); } catch (e) {}
+  if (k){ const ok = await unlock(unb(k), true).catch(() => false); if (!ok){ try { localStorage.removeItem('nyc-k'); } catch (e) {} say(''); } } else $('pw').focus(); })();
+})();
+</script>
+</body>
+</html>
