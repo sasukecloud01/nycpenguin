@@ -17,6 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://sasukecloud01.github.io/nycpenguin/og.jpg">
 <link rel="icon" type="image/png" href="icon-180.png">
+<link rel="preload" as="image" href="fly.webp">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="NYC Christmas">
 <style>
@@ -32,6 +33,22 @@ button:disabled{opacity:.5;cursor:default}
 .hero{display:block;width:100%;height:auto;border-radius:24px;margin-bottom:8px}
 #msg{min-height:22px;font-size:15px}
 #msg.err{color:#B3261E}
+/* flight loader shown after the password is accepted */
+#fly{min-height:100%;box-sizing:border-box;max-width:420px;margin:0 auto;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:28px;animation:flyIn .35s ease both}
+#fly[hidden],main[hidden]{display:none}
+#fly h2{margin:0;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.5px;text-align:center}
+.trk{display:flex;align-items:center;gap:12px;font-size:15px;line-height:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.trk>span{flex:none;width:44px}.trk>span:last-child{text-align:right}
+.sky{position:relative;flex:1;height:76px;border-radius:38px;background:linear-gradient(#DCEBFA,#EEF5FC);overflow:hidden}
+.sky i{position:absolute;top:var(--y);left:100%;width:var(--w);height:calc(var(--w) * .42);border-radius:99px;background:#fff;opacity:.9;animation:drift var(--d) linear var(--s) infinite}
+.sky i::before{content:"";position:absolute;left:22%;bottom:40%;width:46%;height:110%;border-radius:50%;background:#fff}
+.trail{position:absolute;left:14px;top:50%;height:0;border-top:2px dashed rgba(29,29,31,.28);width:calc(var(--p) * (100% - 78px))}
+.bird{position:absolute;top:6px;left:calc(var(--p) * (100% - 64px));width:64px;height:64px}
+.bird img{display:block;width:64px;height:64px;object-fit:contain;animation:bob .9s ease-in-out infinite alternate}
+@keyframes flyIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes drift{to{transform:translateX(-520px)}}
+@keyframes bob{from{transform:translateY(2px) rotate(-3deg)}to{transform:translateY(-3px) rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){#fly,.sky i,.bird img{animation:none}.sky i{left:var(--x)}}
 </style>
 </head>
 <body>
@@ -43,11 +60,29 @@ button:disabled{opacity:.5;cursor:default}
 <p id="msg" role="status" style="margin-top:10px"></p>
 <button id="go" style="width:100%;margin-top:6px">Open</button></form>
 </main>
+<section id="fly" hidden aria-live="polite">
+<h2>Flying to New York</h2>
+<div class="trk"><span id="pct">0%</span>
+<div class="sky" id="sky" style="--p:0" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+<i style="--y:10px;--w:54px;--d:5.5s;--s:-1s;--x:18%"></i><i style="--y:44px;--w:38px;--d:7s;--s:-4s;--x:52%"></i><i style="--y:22px;--w:46px;--d:6.2s;--s:-3s;--x:76%"></i>
+<span class="trail"></span><span class="bird"><img src="fly.webp" alt="" width="64" height="64"></span></div>
+<span>NYC</span></div>
+</section>
 <script>
 (() => {
 const SALT = 'Mn7B2z76CWnu3TpmOHkhsg==', ITER = 600000, $ = (id) => document.getElementById(id);
 const unb = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), b64 = (u) => btoa(String.fromCharCode(...u));
 const say = (t, err) => { $('msg').textContent = t; $('msg').className = err ? 'err' : ''; };
+// The bar follows the real loading, but never runs faster than `min` ms so the flight can be seen.
+const CALM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function flight(min){ let target = 0, shown = 0, last = performance.now(), done;
+  const end = new Promise((r) => { done = r; });
+  document.querySelector('main').hidden = true; $('fly').hidden = false;
+  const step = (now) => { const dt = Math.min(now - last, 100); last = now; shown = Math.min(target, shown + (min > 0 ? dt / min : 1));
+    $('sky').style.setProperty('--p', shown.toFixed(4)); const pc = Math.round(shown * 100); $('pct').textContent = pc + '%'; $('sky').setAttribute('aria-valuenow', pc);
+    if (shown >= 1) setTimeout(done, CALM ? 0 : 220); else requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+  return {set: (v) => { target = Math.max(target, Math.min(1, v)); }, end, stop: () => { $('fly').hidden = true; document.querySelector('main').hidden = false; }}; }
 async function unlock(bits, quiet){
   const aes = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['decrypt']);
   const hk = await crypto.subtle.importKey('raw', bits.slice(32), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
@@ -55,9 +90,10 @@ async function unlock(bits, quiet){
   const get = async (n) => { const r = await fetch('d/' + await fname(n)); if (!r.ok) throw new Error('missing'); const b = new Uint8Array(await r.arrayBuffer());
     return crypto.subtle.decrypt({name: 'AES-GCM', iv: b.slice(0, 12)}, aes, b.slice(12)); };
   let app; try { app = JSON.parse(new TextDecoder().decode(await get('app'))); } catch (e) { if (!quiet) say('That password did not work.', true); return false; }
-  say('Opening…');
+  const fl = flight(CALM ? 0 : quiet ? 900 : 1700); let n = 0; fl.set(0.06);
   const ASSET = {}, url = async (n) => ASSET[n] || (ASSET[n] = URL.createObjectURL(new Blob([await get(n)], {type: app.types[n] || 'image/jpeg'})));
-  await Promise.all(app.pre.map((n) => url(n).catch(() => {})));
+  await Promise.all(app.pre.map((nm) => url(nm).catch(() => {}).then(() => { n++; fl.set(0.06 + 0.94 * n / app.pre.length); })));
+  fl.set(1); await fl.end;
   try { localStorage.setItem('nyc-k', b64(bits)); } catch (e) {}
   window.ASSET = ASSET; window.LOADBIG = url;
   document.open(); document.write(app.html); document.close(); return true; }
