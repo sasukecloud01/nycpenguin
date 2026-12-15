@@ -39,12 +39,12 @@ button:disabled{opacity:.5;cursor:default}
 #fly h2{margin:0;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.5px;text-align:center}
 .trk{display:flex;align-items:center;gap:12px;font-size:15px;line-height:20px;font-weight:600;font-variant-numeric:tabular-nums}
 .trk>span{flex:none;width:44px}.trk>span:last-child{text-align:right}
-.sky{position:relative;flex:1;height:76px;border-radius:38px;background:linear-gradient(#DCEBFA,#EEF5FC);overflow:hidden}
+.sky{position:relative;flex:1;height:96px;border-radius:48px;background:linear-gradient(#DCEBFA,#EEF5FC);overflow:hidden}
 .sky i{position:absolute;top:var(--y);left:100%;width:var(--w);height:calc(var(--w) * .42);border-radius:99px;background:#fff;opacity:.9;animation:drift var(--d) linear var(--s) infinite}
 .sky i::before{content:"";position:absolute;left:22%;bottom:40%;width:46%;height:110%;border-radius:50%;background:#fff}
-.trail{position:absolute;left:14px;top:50%;height:0;border-top:2px dashed rgba(29,29,31,.28);width:calc(var(--p) * (100% - 78px))}
-.bird{position:absolute;top:6px;left:calc(var(--p) * (100% - 64px));width:64px;height:64px}
-.bird img{display:block;width:64px;height:64px;object-fit:contain;animation:bob .9s ease-in-out infinite alternate}
+.trail{position:absolute;left:16px;top:60%;height:0;border-top:2px dashed rgba(29,29,31,.26);width:calc(var(--p) * (100% - 112px))}
+.bird{position:absolute;top:10px;left:calc(4px + var(--p) * (100% - 108px));width:100px;height:76px}
+.bird img{display:block;width:100px;height:76px;object-fit:contain;animation:bob .9s ease-in-out infinite alternate}
 @keyframes flyIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes drift{to{transform:translateX(-520px)}}
 @keyframes bob{from{transform:translateY(2px) rotate(-3deg)}to{transform:translateY(-3px) rotate(3deg)}}
@@ -64,8 +64,8 @@ button:disabled{opacity:.5;cursor:default}
 <h2>Flying to New York</h2>
 <div class="trk"><span id="pct">0%</span>
 <div class="sky" id="sky" style="--p:0" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-<i style="--y:10px;--w:54px;--d:5.5s;--s:-1s;--x:18%"></i><i style="--y:44px;--w:38px;--d:7s;--s:-4s;--x:52%"></i><i style="--y:22px;--w:46px;--d:6.2s;--s:-3s;--x:76%"></i>
-<span class="trail"></span><span class="bird"><img src="fly.webp" alt="" width="64" height="64"></span></div>
+<i style="--y:10px;--w:54px;--d:5.5s;--s:-1s;--x:18%"></i><i style="--y:62px;--w:38px;--d:7s;--s:-4s;--x:52%"></i><i style="--y:22px;--w:46px;--d:6.2s;--s:-3s;--x:76%"></i>
+<span class="trail"></span><span class="bird"><img src="fly.webp" alt="" width="100" height="76"></span></div>
 <span>NYC</span></div>
 </section>
 <script>
