@@ -56,7 +56,7 @@ button:disabled{opacity:.5;cursor:default}
 <main>
 <img class="hero" src="og.jpg" alt="A happy penguin in a red scarf jumping down a snowy New York street with a suitcase" width="1200" height="630">
 <h1>NYC Christmas</h1>
-<form id="f"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Ask Chris" required>
+<form id="f"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Ask Santa" required>
 <p id="msg" role="status" style="margin-top:10px"></p>
 <button id="go" style="width:100%;margin-top:6px">Take off</button></form>
 </main>
@@ -83,13 +83,15 @@ function flight(min, land){ let target = 0, shown = 0, last = performance.now(),
     if (shown >= 1) setTimeout(done, CALM ? 0 : 220); else requestAnimationFrame(step); };
   requestAnimationFrame(step);
   return {set: (v) => { target = Math.max(target, Math.min(1, v)); }, end, stop: () => { $('fly').hidden = true; document.querySelector('main').hidden = false; }}; }
+let miss = 0;
+const NOPE = ["Santa checked his list twice. That password isn't on it.", "Wrong gate. This flight only goes to New York. Try again.", "Nice try. The penguin is not impressed.", "That one's on the naughty list. Try again.", "Still no. The plane is waiting, no pressure."];
 async function unlock(bits, quiet){
   const aes = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['decrypt']);
   const hk = await crypto.subtle.importKey('raw', bits.slice(32), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
   const fname = async (n) => [...new Uint8Array(await crypto.subtle.sign('HMAC', hk, new TextEncoder().encode(n)))].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32) + '.bin';
   const get = async (n) => { const r = await fetch('d/' + await fname(n)); if (!r.ok) throw new Error('missing'); const b = new Uint8Array(await r.arrayBuffer());
     return crypto.subtle.decrypt({name: 'AES-GCM', iv: b.slice(0, 12)}, aes, b.slice(12)); };
-  let app; try { app = JSON.parse(new TextDecoder().decode(await get('app'))); } catch (e) { if (!quiet) say('That\'s not it. Try again.', true); return false; }
+  let app; try { app = JSON.parse(new TextDecoder().decode(await get('app'))); } catch (e) { if (!quiet) say(NOPE[miss++ % NOPE.length], true); return false; }
   const fl = flight(CALM ? 0 : quiet ? 800 : 1600, CALM ? 0 : quiet ? 700 : 2600); let n = 0; fl.set(0.06);
   const ASSET = {}, url = async (n) => ASSET[n] || (ASSET[n] = URL.createObjectURL(new Blob([await get(n)], {type: app.types[n] || 'image/jpeg'})));
   await Promise.all(app.pre.map((nm) => url(nm).catch(() => {}).then(() => { n++; fl.set(0.06 + 0.94 * n / app.pre.length); })));
