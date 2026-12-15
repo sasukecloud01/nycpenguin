@@ -84,7 +84,7 @@ function flight(min, land){ let target = 0, shown = 0, last = performance.now(),
   requestAnimationFrame(step);
   return {set: (v) => { target = Math.max(target, Math.min(1, v)); }, end, stop: () => { $('fly').hidden = true; document.querySelector('main').hidden = false; }}; }
 let miss = 0;
-const NOPE = ["Santa checked his list twice. That password isn't on it.", "Wrong gate. This flight only goes to New York. Try again.", "Nice try. The penguin is not impressed.", "That one's on the naughty list. Try again.", "Still no. The plane is waiting, no pressure."];
+const NOPE = ["Nope. Santa checked the list twice.", "Wrong gate. This one's headed to New York.", "Nice try. The penguin's not buying it.", "That's naughty-list behavior. Try again.", "Still no. The plane's waiting, but no pressure."];
 async function unlock(bits, quiet){
   const aes = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['decrypt']);
   const hk = await crypto.subtle.importKey('raw', bits.slice(32), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
