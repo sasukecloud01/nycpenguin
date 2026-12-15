@@ -75,10 +75,10 @@ const unb = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), b64 = (u) =
 const say = (t, err) => { $('msg').textContent = t; $('msg').className = err ? 'err' : ''; };
 // The bar follows the real loading, but never runs faster than `min` ms so the flight can be seen.
 const CALM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-function flight(min){ let target = 0, shown = 0, last = performance.now(), done;
+function flight(min, land){ let target = 0, shown = 0, last = performance.now(), done;
   const end = new Promise((r) => { done = r; });
   document.querySelector('main').hidden = true; $('fly').hidden = false;
-  const step = (now) => { const dt = Math.min(now - last, 100); last = now; shown = Math.min(target, shown + (min > 0 ? dt / min : 1));
+  const step = (now) => { const dt = Math.min(now - last, 100); last = now; shown = Math.min(target, shown + (shown >= 0.9 && land > 0 ? 0.1 * dt / land : min > 0 ? Math.min(dt / min, shown < 0.9 ? 0.9 - shown + 1e-4 : 1) : 1));
     $('sky').style.setProperty('--p', shown.toFixed(4)); const pc = Math.round(shown * 100); $('pct').textContent = pc + '%'; $('sky').setAttribute('aria-valuenow', pc);
     if (shown >= 1) setTimeout(done, CALM ? 0 : 220); else requestAnimationFrame(step); };
   requestAnimationFrame(step);
@@ -90,7 +90,7 @@ async function unlock(bits, quiet){
   const get = async (n) => { const r = await fetch('d/' + await fname(n)); if (!r.ok) throw new Error('missing'); const b = new Uint8Array(await r.arrayBuffer());
     return crypto.subtle.decrypt({name: 'AES-GCM', iv: b.slice(0, 12)}, aes, b.slice(12)); };
   let app; try { app = JSON.parse(new TextDecoder().decode(await get('app'))); } catch (e) { if (!quiet) say('That password did not work.', true); return false; }
-  const fl = flight(CALM ? 0 : quiet ? 900 : 1700); let n = 0; fl.set(0.06);
+  const fl = flight(CALM ? 0 : quiet ? 800 : 1600, CALM ? 0 : quiet ? 700 : 2600); let n = 0; fl.set(0.06);
   const ASSET = {}, url = async (n) => ASSET[n] || (ASSET[n] = URL.createObjectURL(new Blob([await get(n)], {type: app.types[n] || 'image/jpeg'})));
   await Promise.all(app.pre.map((nm) => url(nm).catch(() => {}).then(() => { n++; fl.set(0.06 + 0.94 * n / app.pre.length); })));
   fl.set(1); await fl.end;
