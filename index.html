@@ -97,14 +97,19 @@ async function unlock(bits, quiet, mute){
   const get = async (n) => { const r = await fetch('d/' + await fname(n), n === 'app' ? {cache: 'no-cache'} : {}); if (!r.ok) throw new Error('missing'); const b = new Uint8Array(await r.arrayBuffer());
     return crypto.subtle.decrypt({name: 'AES-GCM', iv: b.slice(0, 12)}, aes, b.slice(12)); };
   let app; try { app = JSON.parse(new TextDecoder().decode(await get('app'))); } catch (e) { if (!quiet && !mute) say(NOPE[miss++ % NOPE.length], true); return false; }
-  const fl = flight(CALM ? 0 : quiet ? 800 : 1600, CALM ? 0 : quiet ? 700 : 2600); let n = 0; fl.set(0.06);
+  let fast = false; try { fast = !!sessionStorage.getItem('nyc-fast'); sessionStorage.removeItem('nyc-fast'); } catch (e) {}
+  const fl = flight(CALM || fast ? 0 : quiet ? 800 : 1600, CALM || fast ? 0 : quiet ? 700 : 2600); let n = 0; fl.set(0.06);
   const ASSET = {}, url = async (n) => ASSET[n] || (ASSET[n] = URL.createObjectURL(new Blob([await get(n)], {type: app.types[n] || 'image/jpeg'})));
   await Promise.all(app.pre.map((nm) => url(nm).catch(() => {}).then(() => { n++; fl.set(0.06 + 0.94 * n / app.pre.length); })));
   fl.set(1); await fl.end;
   try { localStorage.setItem('nyc-k', b64(bits)); } catch (e) {}
   try { if (window.caches) Promise.all(['app'].concat(app.pre).map(fname)).then((fs) => caches.open('nyc-v1').then((c) => Promise.all(['./', 'og.jpg', 'fly.webp', 'icon-180.png'].concat(fs.map((f) => 'd/' + f)).map((u) => c.add(u).catch(() => {}))))).catch(() => {}); } catch (e) {}
   window.ASSET = ASSET; window.LOADBIG = url;
-  document.open(); document.write(app.html); document.close(); return true; }
+  // the language button in the page asks for the other edition: remember it and load again without the long intro
+  window.NYCLANG = (l) => { try { localStorage.setItem('nyc-lang', l); sessionStorage.setItem('nyc-fast', '1'); } catch (e) {} location.reload(); };
+  let lang = 'en'; try { lang = localStorage.getItem('nyc-lang') || 'en'; } catch (e) {}
+  const page = lang === 'zh' && app.zh ? app.zh : app.html;
+  document.open(); document.write(app.head ? page.replace('</head>', () => app.head + '</head>') : page); document.close(); return true; }
 $('f').addEventListener('submit', async (e) => { e.preventDefault(); $('go').disabled = true; say('Checking your ticket…');
   try { // forgive what phone keyboards add: spaces around the word and a capital first letter
     const typed = $('pw').value.trim(), tries = typed.toLowerCase() === typed ? [typed] : [typed, typed.toLowerCase()]; let ok = false;
