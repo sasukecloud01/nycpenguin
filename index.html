@@ -23,7 +23,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D1117" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-title" content="NYC Christmas">
 <style>
 html,body{height:100%;margin:0;background:#fff;color:#1D1D1F;font:400 17px/22px -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -55,6 +57,7 @@ button:disabled{opacity:.5;cursor:default}
 @keyframes drift{to{transform:translateX(-520px)}}
 @keyframes bob{from{transform:translateY(2px) rotate(-3deg)}to{transform:translateY(-3px) rotate(3deg)}}
 @media (prefers-reduced-motion:reduce){#fly,.sky i,.bird img{animation:none}.sky i{left:var(--x)}}
+@media (prefers-color-scheme:dark){html,body{background:#0D1117;color:#F1F4F8}p{color:#98A3B3}input{background:#181F29;border-color:#394453}input::placeholder{color:#6B7686}button{background:#F1F4F8;color:#0D1117;box-shadow:0 10px 22px rgba(0,0,0,.5)}:focus-visible{outline-color:#F1F4F8}#msg.err{color:#FF8F87}.sky{background:linear-gradient(#14213A,#1D2E4A)}.sky i,.sky i::before{background:#3B4B66}.trail{border-top-color:rgba(241,244,248,.3)}}
 </style>
 </head>
 <body>
